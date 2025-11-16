@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPG Kata Kerja Tahun 5</title>
+
+<style>
+    body{
+        margin:0;
+        background:#bde0fe;
+        font-family:Arial, sans-serif;
+        overflow:hidden;
+    }
+    #gameCanvas{
+        background:linear-gradient(#96caff,#62a5ff);
+        display:block;
+        margin:auto;
+    }
+    #uiBox{
+        position:fixed;
+        bottom:20px;
+        left:50%;
+        transform:translateX(-50%);
+        background:rgba(255,255,255,0.9);
+        padding:10px 16px;
+        border-radius:12px;
+        font-size:16px;
+        display:none;
+        box-shadow:0 4px 10px rgba(0,0,0,0.2);
+    }
+    #questionBox{
+        position:fixed;
+        top:50%;
+        left:50%;
+        transform:translate(-50%,-50%);
+        width:90%;
+        max-width:420px;
+        background:white;
+        padding:20px;
+        border-radius:14px;
+        display:none;
+        box-shadow:0 10px 20px rgba(0,0,0,0.3);
+    }
+    .choiceBtn{
+        background:#eee;
+        padding:10px;
+        border-radius:10px;
+        margin:6px 0;
+        cursor:pointer;
+        border:2px solid transparent;
+    }
+    .choiceBtn:hover{
+        border:2px solid #1f6feb;
+        background:#dbeafe;
+    }
+    .btn{
+        padding:10px;
+        width:100%;
+        background:#1f6feb;
+        color:white;
+        border:none;
+        border-radius:10px;
+        margin-top:8px;
+        cursor:pointer;
+    }
+</style>
+</head>
+
+<body>
+
+<canvas id="gameCanvas" width="900" height="480"></canvas>
+<div id="uiBox">Tekan <b>Space</b> untuk jawab soalan</div>
+
+<div id="questionBox">
+    <h3 id="qText"></h3>
+    <div id="choices"></div>
+    <button class="btn" onclick="closeQuestion()">Tutup</button>
+</div>
+
+<script>
+// Canvas setup
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Player
+let player = { x:80, y:360, w:40, h:60, speed:4 };
+
+// NPC
+let npc = { x:520, y:350, w:50, h:70 };
+
+// Input
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// Question bank
+const bank = {
+    easy:[
+        { q:"Ali _____ buku.", c:["membaca","berlari"], a:0 },
+        { q:"Kucing itu _____.", c:["melompat","makan nasi"], a:0 }
+    ],
+    medium:[
+        { q:"Siti memotong _____.", c:["kek","lari"], a:0 },
+        { q:"Ayah menulis _____.", c:["surat","pergi"], a:0 }
+    ],
+    hard:[
+        { q:"Manakah ayat transitif?", c:["Ali makan nasi.","Ali tidur."], a:0 },
+        { q:"Manakah ayat tak transitif?", c:["Kucing tidur.","Siti memotong kek."], a:0 }
+    ]
+};
+
+let stage = "easy";
+
+// Game Loop
+function loop(){
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+function update(){
+    if(keys["ArrowRight"]) player.x += player.speed;
+    if(keys["ArrowLeft"])  player.x -= player.speed;
+
+    if(player.x < 0) player.x = 0;
+    if(player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+
+    // Near NPC
+    if(player.x + player.w > npc.x - 20 && player.x < npc.x + npc.w + 20){
+        document.getElementById("uiBox").style.display = "block";
+        if(keys[" "]) openQuestion();
+    } else {
+        document.getElementById("uiBox").style.display = "none";
+    }
+}
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle = "#6dd47e";
+    ctx.fillRect(0,420,canvas.width,60);
+
+    ctx.fillStyle = "#1d4ed8";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    ctx.fillStyle = "orange";
+    ctx.fillRect(npc.x, npc.y, npc.w, npc.h);
+
+    ctx.fillStyle = "black";
+    ctx.font = "16px Arial";
+    ctx.fillText("Tahap: " + stage.toUpperCase(), 20, 30);
+}
+
+// Quiz
+function openQuestion(){
+    let qset = bank[stage];
+    let q = qset[Math.floor(Math.random() * qset.length)];
+
+    document.getElementById("qText").innerText = q.q;
+
+    let box = document.getElementById("choices");
+    box.innerHTML = "";
+    q.c.forEach((choice,i)=>{
+        let btn = document.createElement("div");
+        btn.className = "choiceBtn";
+        btn.innerText = choice;
+        btn.onclick = ()=>checkAnswer(i,q.a);
+        box.appendChild(btn);
+    });
+
+    document.getElementById("questionBox").style.display = "block";
+}
+
+function checkAnswer(i, correct){
+    if(i === correct){
+        alert("Betul!");
+        if(stage==="easy") stage="medium";
+        else if(stage==="medium") stage="hard";
+        else alert("Tahniah! Semua tahap selesai.");
+    } else {
+        alert("Salah, cuba lagi!");
+    }
+    closeQuestion();
+}
+
+function closeQuestion(){
+    document.getElementById("questionBox").style.display = "none";
+}
+
+loop();
+</script>
+
+</body>
+</html>
